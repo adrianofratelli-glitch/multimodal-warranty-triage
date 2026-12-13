@@ -528,7 +528,7 @@ export default function Portal({ state, setState }) {
               $rankFusion indisponível neste cluster — degradou para $vectorSearch automaticamente.
             </Banner>
           )}
-          {resultado.precedentes.map((p, i) => {
+          {resultado.precedentes.map((p) => {
             // `score` é o do $rerank (relevância 0-1) ou, sem rerank, o RRF do
             // $rankFusion (~0,01-0,02 por construção): o grau é relativo ao melhor
             // da mesma busca (lib/triagem.js::grauMatch).

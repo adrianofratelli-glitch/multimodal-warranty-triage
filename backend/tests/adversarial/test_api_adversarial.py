@@ -195,7 +195,7 @@ def test_non_image_upload_returns_422_not_503(fake_pipeline):
 
 def test_unicode_rtl_zero_width_description_is_accepted(fake_pipeline):
     store, _ = fake_pipeline
-    desc = "perna ​quebrada ‮adsrever‬ 🪑💥 ﷽"
+    desc = "perna \u200bquebrada \u202eadsrever\u202c 🪑💥 ﷽"
     with TestClient(app) as client:
         r = client.post("/api/analisar", data=_form(descricao=desc), files={"imagem": ("f.jpg", _jpeg(), "image/jpeg")})
     assert r.status_code == 200
