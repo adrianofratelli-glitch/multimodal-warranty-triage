@@ -75,3 +75,5 @@ Fila de chamados `status: em_analise` aguardando confirmação humana.
 | `03-review.png` | Fila de revisão humana |
 
 Capturados em 1600×1000 contra o cluster real. O nome do varejista é mascarado no DOM antes da captura (o README vende a PoV como genérica para "qualquer varejista"). O screenshot do veredito (`02-verdict.png`) mostra honestamente **inconclusivo com 35%** — a foto seedada é de catálogo, sem dano visível; é comportamento correto do sistema (a revisão humana existe exatamente para pegar isso), não uma captura para refazer.
+
+Na tela do veredito a página rola dentro de um container: role com o mouse sobre o card do veredito em vez de calcular deslocamento.

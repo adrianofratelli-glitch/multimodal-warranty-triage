@@ -128,7 +128,7 @@ backend/.venv/bin/python eval/run_quality.py --secoes veredito --out /tmp/warran
 Two more evals use answer keys marked **RASCUNHO** (draft: not yet labeled by a human, so they have no floor in the weekly eval). The validated key above is unchanged.
 
 ```bash
-backend/.venv/bin/python eval/run_veredito.py --rodadas 2 --juiz --out /tmp/warranty_veredito.json   # 24 verdicts x 2 via the gateway (+ judge)
+backend/.venv/bin/python eval/run_veredito.py --rodadas 2 --juiz --out /tmp/warranty_veredito.json   # 25 verdicts x 2 via the gateway (+ judge)
 backend/.venv/bin/python eval/run_veredito.py --reavaliar /tmp/warranty_veredito.json                # re-run only the deterministic checks
 backend/.venv/bin/python eval/run_busca_ampliada.py --out /tmp/warranty_busca_ampliada.json          # 21 extra search queries, no LLM
 ```
