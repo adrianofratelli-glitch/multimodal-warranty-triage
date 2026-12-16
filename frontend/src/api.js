@@ -48,7 +48,18 @@ async function send(path, init, attempt) {
   if (!body.error && RETRY_STATUS.has(res.status)) {
     throw new ApiError('indisponivel', 'Backend ainda subindo ou indisponível na porta 8100. Recarregue em instantes.');
   }
-  throw new ApiError(err.kind || 'erro', err.message || `Erro HTTP ${res.status}`);
+  throw new ApiError(err.kind || 'erro', err.message || detailText(body.detail) || `Erro HTTP ${res.status}`);
+}
+
+// FastAPI's HTTPException sends {detail: "text"} (404/409) and request validation sends
+// {detail: [{msg, ...}]} (422). Without this the Banner showed only "Erro HTTP 409".
+export function detailText(detail) {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const msgs = detail.map((d) => (d && typeof d.msg === 'string' ? d.msg : null)).filter(Boolean);
+    return msgs.length ? msgs.join('; ') : null;
+  }
+  return null;
 }
 
 async function request(path, options = {}) {

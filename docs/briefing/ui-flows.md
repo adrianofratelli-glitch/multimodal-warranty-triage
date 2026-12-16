@@ -28,7 +28,7 @@ Fluxo de várias etapas, cada uma com seu próprio argumento de demo:
 2. **Escolher produto/SKU** — botões por produto do pedido; carrega o checklist da categoria via `GET /api/checklist/{categoria}`.
 3. **Marcar checklist + descrição** — marcar um item sugere uma frase automática na descrição (sem apagar o que o cliente já escreveu); cada item marcado pode receber sua própria foto extra.
 4. **Upload da foto principal** — obrigatório para habilitar "Analisar defeito".
-5. **Analisar** — dispara `POST /api/analisar`; enquanto a resposta não chega, `PipelineSteps` anima 7 etapas (2s cada, canceladas se a resposta real chegar antes) mostrando visualmente o que está acontecendo no backend (`Portal.jsx:258-293`).
+5. **Analisar** — dispara `POST /api/analisar`; enquanto a resposta não chega, `PipelineSteps` anima 7 etapas (2s cada, canceladas se a resposta real chegar antes) mostrando visualmente o que está acontecendo no backend (`Portal.jsx:262-299`).
 6. **Resultado** — `IdentidadeCard`, `VeredictoCard`, foto(s), painel de precedentes com `funnel` e `QueryDetails` (pipeline de agregação real executado, sem os 1024 floats do vetor).
 
 ### Cenários prontos (`Portal.jsx:32-120`)

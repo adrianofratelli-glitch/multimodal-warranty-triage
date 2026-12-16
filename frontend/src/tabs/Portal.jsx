@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Badge from '@leafygreen-ui/badge';
 import Banner from '@leafygreen-ui/banner';
 import Button from '@leafygreen-ui/button';
@@ -257,8 +257,12 @@ export default function Portal({ state, setState }) {
     setCenarioAtivo(null);
   };
 
+  // busy only updates on the next render, so a double click would send the request twice.
+  const analisarLock = useRef(false);
   const analisar = async () => {
     if (!file) { setError('Envie a foto do defeito.'); return; }
+    if (analisarLock.current) return;
+    analisarLock.current = true;
     setBusy(true);
     setError(null);
     setPipe(STEPS.map(() => 'pending'));
@@ -291,7 +295,7 @@ export default function Portal({ state, setState }) {
       timers.forEach(clearTimeout);
       setError(e.message);
       setPipe(STEPS.map(() => 'pending'));
-    } finally { setBusy(false); }
+    } finally { analisarLock.current = false; setBusy(false); }
   };
 
   const reiniciar = () => {

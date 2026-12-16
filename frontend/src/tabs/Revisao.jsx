@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Badge from '@leafygreen-ui/badge';
 import Banner from '@leafygreen-ui/banner';
 import Button from '@leafygreen-ui/button';
@@ -105,11 +105,15 @@ export default function Revisao({ state, setState, active = true }) {
     setResolucao(SUGESTAO[c.veredito?.classificacao] || '');
   };
 
+  // busy only updates on the next render, so a double click would send the request twice.
+  const confirmarLock = useRef(false);
   const confirmar = async () => {
     if (!resolucao.trim()) {
       setError('Escreva a resolucao final antes de confirmar.');
       return;
     }
+    if (confirmarLock.current) return;
+    confirmarLock.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -125,6 +129,7 @@ export default function Revisao({ state, setState, active = true }) {
     } catch (e) {
       setError(e.message);
     } finally {
+      confirmarLock.current = false;
       setBusy(false);
     }
   };
