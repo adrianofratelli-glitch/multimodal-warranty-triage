@@ -56,7 +56,7 @@ def test_compor_frase_sem_descricao_cliente_nao_quebra():
         "produto": {"nome": "Cadeira Gamer X"},
         "checklist": ["mancha"],
     }
-    # descricao_cliente ausente do dict — main.py sempre manda "" mas o
+    # descricao_cliente ausente do dict — o backend (main/) sempre manda "" mas o
     # helper precisa ser resiliente pra quem chamar fora desse caminho.
     frase = compor_frase(chamado)
     assert frase.endswith("Relato do cliente: ")

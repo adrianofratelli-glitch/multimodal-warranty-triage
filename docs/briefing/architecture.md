@@ -28,7 +28,7 @@ Tese comercial central: **um cluster Atlas único faz tudo** — não há vector
 
 | Componente | Arquivo |
 |---|---|
-| Rotas HTTP (thin, sem lógica de negócio) | `backend/main.py` |
+| Rotas HTTP (thin, sem lógica de negócio) | `backend/main/` (um submódulo por área) |
 | Config central (tudo vem do `.env`) | `backend/config.py` |
 | Cliente Mongo + `safe_query`/`SafeQueryError` | `backend/db.py` |
 | Recuperação de precedentes ($vectorSearch, $rankFusion, $rerank, verificação de identidade) | `backend/rag.py` |
@@ -48,7 +48,7 @@ Tese comercial central: **um cluster Atlas único faz tudo** — não há vector
 | Fila de revisão (React, alimentada por Change Stream) | `frontend/src/tabs/Revisao.jsx` |
 | Shell/abas | `frontend/src/App.jsx` |
 
-## Fluxo de dados — `POST /api/analisar` (`backend/main.py`, `analisar` + `_processar_analise`)
+## Fluxo de dados — `POST /api/analisar` (`backend/main/analise.py`, `analisar` + `_processar_analise`)
 
 Este é o endpoint central da PoV — todo o resto orbita ele.
 

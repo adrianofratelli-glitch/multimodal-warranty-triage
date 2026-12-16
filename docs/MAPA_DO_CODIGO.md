@@ -8,7 +8,13 @@ Este mapa é para localizar código rápido. O detalhe de cada query está em [b
 
 ```
 backend/                         FastAPI (Python), toda a lógica
-  main.py                        As rotas /api/* e o fluxo completo da análise (o arquivo mais importante)
+  main/                          Pacote das rotas /api/* e do fluxo da análise (leitura `main.X` resolve no dono;
+                                 troca no pacote é recusada; ordem dos imports no __init__ = ordem das rotas)
+    nucleo.py                    app, CORS, observabilidade, métricas, mídia, limites e handler de consulta insegura
+    consultas.py                 saúde, pedidos, lookup, checklist, resolução do produto no pedido
+    entrada.py                   imagem, validação, idempotência, número do chamado, embeddings
+    analise.py                   `POST /api/analisar` e o pipeline completo (`_processar_analise`)
+    revisao.py                   fila pendente, revisão humana, analytics, stream
   rag.py                         As buscas Atlas: $vectorSearch, identidade do produto, $rankFusion e $rerank
   llm.py                         Chamada ao Claude (tool use forçado) e normalização do veredito
   voyage.py                      Embedding multimodal (foto + frase) via Voyage
@@ -63,32 +69,32 @@ Todas as chamadas do front passam por `frontend/src/api.js` (objeto `api`, a par
 
 | Tela / ação | Componente (arquivo:linha) | Chamada HTTP | Handler da rota | Função de negócio | Onde toca o MongoDB |
 |---|---|---|---|---|---|
-| Abrir o app (status e contadores no topo, a cada 10 s) | `frontend/src/App.jsx:26-46` | `GET /api/health` | `backend/main.py:148` `health` | `_counts_por_status` (`main.py:168`) | `main.py::_counts_por_status` (`$group` por status, `chamados`) e `ping` |
-| Carregar a lista de pedidos | `Portal.jsx:146` (`api.pedidos()`) | `GET /api/pedidos` | `main.py:184` `listar_pedidos` | a própria rota | `main.py::listar_pedidos` (`find`, `pedidos`) |
-| Escolher o pedido no Select | `Portal.jsx:333-341` -> `buscar` (`Portal.jsx:152`) | `POST /api/lookup` | `main.py:195` `lookup` | a própria rota | `main.py::lookup` (`find_one` e `distinct`, `pedidos`) |
-| Clicar no produto/SKU do pedido | `Portal.jsx:357-359` -> `escolher` (`Portal.jsx:163`) | `GET /api/checklist/{categoria}` | `main.py:210` `checklist` | a própria rota | `main.py::checklist` (`find_one`, `catalogo`) |
-| Menu "Cenário" (pedido+produto+checklist+foto prontos) | `Portal.jsx:314-322` -> `aplicarCenario` (`Portal.jsx:221`) | `POST /api/lookup` e `GET /api/checklist/{categoria}` | idem acima | idem acima | idem acima (o `CENARIOS` está em `Portal.jsx:32`) |
-| Marcar item do checklist / foto extra | `Portal.jsx:372` (`toggle`, linha 197) e `Portal.jsx:377` (`onFileExtra`, linha 213) | nenhuma (só estado local) | n/a | n/a | n/a |
-| Foto principal | `Portal.jsx:398` (`onFile`, linha 251) | nenhuma (só estado local) | n/a | n/a | n/a |
-| **Analisar defeito** | `Portal.jsx:409` -> `analisar` (`Portal.jsx:258`) | `POST /api/analisar` (multipart; `modo` é fixo `hybrid`, `Portal.jsx:137`) | `main.py:465` `analisar` | `main.py::_processar_analise` (`main.py:525`), que chama `rag.verificar_identidade`, `rag.hybrid_search`, `llm.analisar_veredito` | ver tabela da seção 3 (idempotência, 2 buscas Atlas, insert e update de `chamados`) |
-| Novo chamado | `Portal.jsx:349` -> `reiniciar` (`Portal.jsx:295`) | nenhuma | n/a | n/a | n/a |
-| Aba Revisar: carga inicial e "Atualizar" | `Revisao.jsx:141` -> `carregar` (`Revisao.jsx:30`) | `GET /api/chamados/pendentes` | `main.py:743` `chamados_pendentes` | a própria rota | `main.py::chamados_pendentes` (`find` paginado por cursor + `_counts_por_status`, `chamados`) |
-| "Carregar mais" | `Revisao.jsx:177` -> `carregarMais` (`Revisao.jsx:51`) | `GET /api/chamados/pendentes?before_created_at=..&before_id=..` | idem | idem | idem |
-| Fila ao vivo (badge "live") | `Revisao.jsx:88` (`new EventSource`) | `GET /api/chamados/stream` (SSE) | `main.py:859` `chamados_stream` | gerador `_gen` dentro da rota | `main.py::chamados_stream` (`chamados().watch`, Change Stream) |
-| Selecionar um chamado da fila | `Revisao.jsx:164` -> `selecionar` (`Revisao.jsx:101`) | nenhuma (usa o doc já carregado) | n/a | n/a | n/a |
-| **Confirmar** resolução | `Revisao.jsx:208` -> `confirmar` (`Revisao.jsx:108`) | `POST /api/revisar` | `main.py:802` `revisar` | a própria rota | `main.py::revisar` (`update_one` filtrando `status: em_analise`, depois `find_one`; `chamados`) |
+| Abrir o app (status e contadores no topo, a cada 10 s) | `frontend/src/App.jsx:26-46` | `GET /api/health` | `backend/main/consultas.py:17` `health` | `_counts_por_status` (`backend/main/consultas.py:36`) | `backend/main/consultas.py::_counts_por_status` (`$group` por status, `chamados`) e `ping` |
+| Carregar a lista de pedidos | `Portal.jsx:146` (`api.pedidos()`) | `GET /api/pedidos` | `backend/main/consultas.py:52` `listar_pedidos` | a própria rota | `backend/main/consultas.py::listar_pedidos` (`find`, `pedidos`) |
+| Escolher o pedido no Select | `Portal.jsx:337-345` -> `buscar` (`Portal.jsx:154`) | `POST /api/lookup` | `backend/main/consultas.py:63` `lookup` | a própria rota | `backend/main/consultas.py::lookup` (`find_one` e `distinct`, `pedidos`) |
+| Clicar no produto/SKU do pedido | `Portal.jsx:361-363` -> `escolher` (`Portal.jsx:165`) | `GET /api/checklist/{categoria}` | `backend/main/consultas.py:78` `checklist` | a própria rota | `backend/main/consultas.py::checklist` (`find_one`, `catalogo`) |
+| Menu "Cenário" (pedido+produto+checklist+foto prontos) | `Portal.jsx:318-326` -> `aplicarCenario` (`Portal.jsx:223`) | `POST /api/lookup` e `GET /api/checklist/{categoria}` | idem acima | idem acima | idem acima (o `CENARIOS` está em `Portal.jsx:32`) |
+| Marcar item do checklist / foto extra | `Portal.jsx:376` (`toggle`, linha 197) e `Portal.jsx:381` (`onFileExtra`, linha 213) | nenhuma (só estado local) | n/a | n/a | n/a |
+| Foto principal | `Portal.jsx:402` (`onFile`, linha 251) | nenhuma (só estado local) | n/a | n/a | n/a |
+| **Analisar defeito** | `Portal.jsx:413` -> `analisar` (`Portal.jsx:262`) | `POST /api/analisar` (multipart; `modo` é fixo `hybrid`, `Portal.jsx:137`) | `backend/main/analise.py:31` `analisar` | `backend/main/analise.py::_processar_analise` (`backend/main/analise.py:91`), que chama `rag.verificar_identidade`, `rag.hybrid_search`, `llm.analisar_veredito` | ver tabela da seção 3 (idempotência, 2 buscas Atlas, insert e update de `chamados`) |
+| Novo chamado | `Portal.jsx:353` -> `reiniciar` (`Portal.jsx:301`) | nenhuma | n/a | n/a | n/a |
+| Aba Revisar: carga inicial e "Atualizar" | `Revisao.jsx:146` -> `carregar` (`Revisao.jsx:30`) | `GET /api/chamados/pendentes` | `backend/main/revisao.py:23` `chamados_pendentes` | a própria rota | `backend/main/revisao.py::chamados_pendentes` (`find` paginado por cursor + `_counts_por_status`, `chamados`) |
+| "Carregar mais" | `Revisao.jsx:182` -> `carregarMais` (`Revisao.jsx:51`) | `GET /api/chamados/pendentes?before_created_at=..&before_id=..` | idem | idem | idem |
+| Fila ao vivo (badge "live") | `Revisao.jsx:88` (`new EventSource`) | `GET /api/chamados/stream` (SSE) | `backend/main/revisao.py:139` `chamados_stream` | gerador `_gen` dentro da rota | `backend/main/revisao.py::chamados_stream` (`chamados().watch`, Change Stream) |
+| Selecionar um chamado da fila | `Revisao.jsx:169` -> `selecionar` (`Revisao.jsx:101`) | nenhuma (usa o doc já carregado) | n/a | n/a | n/a |
+| **Confirmar** resolução | `Revisao.jsx:213` -> `confirmar` (`Revisao.jsx:110`) | `POST /api/revisar` | `backend/main/revisao.py:82` `revisar` | a própria rota | `backend/main/revisao.py::revisar` (`update_one` filtrando `status: em_analise`, depois `find_one`; `chamados`) |
 
-Sem botão na UI (só por API): `GET /api/analytics` (`main.py:833`, agregações para Atlas Charts), `GET /api/metrics` (`main.py:105`), `GET /metrics` (`main.py:111`, formato Prometheus), `GET /health/live` (`main.py:163`).
+Sem botão na UI (só por API): `GET /api/analytics` (`backend/main/revisao.py:113`, agregações para Atlas Charts), `GET /api/metrics` (`backend/main/nucleo.py:84`), `GET /metrics` (`backend/main/nucleo.py:90`, formato Prometheus), `GET /health/live` (`backend/main/consultas.py:32`).
 
 ### O que o `POST /api/analisar` faz, em ordem (para explicar em call)
 
-1. Valida entrada e resolve o produto no pedido (`main.py::_resolver_produto`, `_tabela_catalogo`, `_validar_entrada_analise`) e normaliza a foto (`_ler_e_normalizar`, remove EXIF, aceita só JPEG/PNG).
+1. Valida entrada e resolve o produto no pedido (`backend/main/consultas.py::_resolver_produto`, `_tabela_catalogo`; `backend/main/entrada.py::_validar_entrada_analise`) e normaliza a foto (`_ler_e_normalizar`, remove EXIF, aceita só JPEG/PNG).
 2. Idempotência: hash da foto+pedido+SKU+checklist, `_buscar_chamado_idempotente` e trava em `idempotencia` (`_reservar_idempotencia`). Envio repetido devolve o mesmo chamado sem cobrar LLM de novo.
 3. `_processar_analise`: compõe a frase (`defeitos_catalog.py::compor_frase`), mascara PII (`guardrails_triagem.py::mascarar_pii`), sobe a foto em paralelo (`storage.py::upload_imagem`).
-4. Embedding multimodal (`voyage.py::embed_multimodal`, via `main.py::_embed`).
+4. Embedding multimodal (`voyage.py::embed_multimodal`, via `backend/main/entrada.py::_embed`).
 5. Em paralelo: `rag.verificar_identidade` (a foto é do SKU certo?) e `rag.hybrid_search` (precedentes).
 6. `llm.py::analisar_veredito` (Claude, tool `emitir_veredito`). Se o gateway falhar, devolve o veredito "inconclusivo" de revisão manual.
-7. Insert do chamado já com o veredito (`_inserir_chamado_com_retry`, status `veredito_pronto_aguardando_upload`), espera o upload e faz o update para `em_analise` com a medição `persistencia` (`main.py:707`).
+7. Insert do chamado já com o veredito (`_inserir_chamado_com_retry`, status `veredito_pronto_aguardando_upload`), espera o upload e faz o update para `em_analise` com a medição `persistencia` (`backend/main/analise.py:273`).
 
 ## 3. Onde estão as queries MongoDB
 
@@ -96,22 +102,22 @@ Detalhe e exemplos em [briefing/queries.md](briefing/queries.md). Collections: `
 
 | O que faz | arquivo::função (linha) | Operador / pipeline | Collection |
 |---|---|---|---|
-| Contagem por status (health e fila) | `backend/main.py::_counts_por_status` (168) | `aggregate [$group]` | `chamados` |
-| Listar pedidos | `main.py::listar_pedidos` (184) | `find` + `sort` | `pedidos` |
-| Buscar pedido; sugerir pedidos válidos | `main.py::lookup` (194) | `find_one`, `distinct` | `pedidos` |
-| Checklist da categoria | `main.py::checklist` (209) e `_tabela_catalogo` (225) | `find_one` | `catalogo` |
-| Conferir se o SKU pertence ao pedido | `main.py::_resolver_produto` (217) | `find_one` | `pedidos` |
-| Achar chamado idêntico na janela de 60 s | `main.py::_buscar_chamado_idempotente` (347) | `find_one` por `idempotency_hash` + `created_at` | `chamados` |
-| Reservar / retomar / liberar trava de idempotência | `main.py::_reservar_idempotencia` (363), `_liberar_idempotencia` (395), `_aguardar_chamado_concorrente` (403) | `insert_one` (`_id` = hash), `update_one`, `delete_one`, `find_one`; TTL em `expires_at` | `idempotencia` |
-| Gravar o chamado com veredito | `main.py::_inserir_chamado_com_retry` (326) | `insert_one` com retry em chave duplicada | `chamados` |
-| Promover o chamado a `em_analise` (upload concluído) | `main.py::_processar_analise` (update em `main.py:707`) | `update_one $set` | `chamados` |
+| Contagem por status (health e fila) | `backend/main/consultas.py::_counts_por_status` (36) | `aggregate [$group]` | `chamados` |
+| Listar pedidos | `backend/main/consultas.py::listar_pedidos` (52) | `find` + `sort` | `pedidos` |
+| Buscar pedido; sugerir pedidos válidos | `backend/main/consultas.py::lookup` (63) | `find_one`, `distinct` | `pedidos` |
+| Checklist da categoria | `backend/main/consultas.py::checklist` (78) e `_tabela_catalogo` (93) | `find_one` | `catalogo` |
+| Conferir se o SKU pertence ao pedido | `backend/main/consultas.py::_resolver_produto` (85) | `find_one` | `pedidos` |
+| Achar chamado idêntico na janela de 60 s | `backend/main/entrada.py::_buscar_chamado_idempotente` (145) | `find_one` por `idempotency_hash` + `created_at` | `chamados` |
+| Reservar / retomar / liberar trava de idempotência | `backend/main/entrada.py::_reservar_idempotencia` (161), `_liberar_idempotencia` (193), `_aguardar_chamado_concorrente` (201) | `insert_one` (`_id` = hash), `update_one`, `delete_one`, `find_one`; TTL em `expires_at` | `idempotencia` |
+| Gravar o chamado com veredito | `backend/main/entrada.py::_inserir_chamado_com_retry` (124) | `insert_one` com retry em chave duplicada | `chamados` |
+| Promover o chamado a `em_analise` (upload concluído) | `backend/main/analise.py::_processar_analise` (update em `backend/main/analise.py:273`) | `update_one $set` | `chamados` |
 | Precedentes, modo vetorial | `backend/rag.py::vector_search` (51) | `$vectorSearch` (filtro `categoria` + `status: resolvido`) + `$addFields` + `$project` | `chamados` |
 | Precedentes, modo híbrido (o que a UI usa) | `rag.py::hybrid_search` (159) | `$rankFusion` com `$vectorSearch` + `$search` (`compound`), pesos 0,7/0,3; cai para `vector_search` se faltar suporte/índice | `chamados` |
 | "A foto é do produto certo?" | `rag.py::verificar_identidade` (147) | `$vectorSearch` só com o vetor da imagem, sem filtro de SKU, 30 resultados (+1 busca filtrada por sku se ele não aparecer); decisão relativa em `decidir_identidade` | `catalogo_fotos` |
-| Fila de revisão paginada | `main.py::chamados_pendentes` (728) | `find` + `sort(created_at,_id)` + cursor com `$or` | `chamados` |
-| Confirmar revisão (só um revisor vence) | `main.py::revisar` (787) | `update_one` com filtro `status: em_analise`; `find_one` para distinguir 404 e 409 | `chamados` |
-| Analytics | `main.py::analytics` (818) | 2x `aggregate [$group, $sort]` | `chamados` |
-| Fila ao vivo | `main.py::chamados_stream` (844) | `watch` (Change Stream) com `$match` e `$project` | `chamados` |
+| Fila de revisão paginada | `backend/main/revisao.py::chamados_pendentes` (23) | `find` + `sort(created_at,_id)` + cursor com `$or` | `chamados` |
+| Confirmar revisão (só um revisor vence) | `backend/main/revisao.py::revisar` (82) | `update_one` com filtro `status: em_analise`; `find_one` para distinguir 404 e 409 | `chamados` |
+| Analytics | `backend/main/revisao.py::analytics` (113) | 2x `aggregate [$group, $sort]` | `chamados` |
+| Fila ao vivo | `backend/main/revisao.py::chamados_stream` (139) | `watch` (Change Stream) com `$match` e `$project` | `chamados` |
 | Criar índices e validadores | `backend/setup_indexes.py::main` (143); `_regular_indexes`, `_search_index`, `_apply_validator` | índices regulares/TTL, `create_search_index` (vector e search), `collMod` com `$jsonSchema` | `chamados`, `pedidos`, `catalogo`, `catalogo_fotos`, `idempotencia` |
 | Seed dos precedentes | `backend/seed.py::main` (87) | `replace_one` upsert por `numero_chamado` | `chamados` |
 | Seed de pedidos e catálogo | `backend/seed_meta.py::main` (21) | `replace_one` upsert | `pedidos`, `catalogo` |
@@ -130,15 +136,15 @@ Nome dos índices (padrões em `config.py`): `defeitos_vector_index` (vetorial d
 
 **Variáveis de ambiente** (nomes em `.env.example`; o `.env` não vai para o Git):
 - Comuns, vindas de `PoVs/.env.shared` via `_shared/sync_env.py`: `MONGODB_URI`, `GROVE_BASE_URL`, `GROVE_API_KEY`, `VOYAGE_API_KEY`.
-- Locais desta PoV: `MONGODB_DB` (padrão `analise_garantia`), `MONGODB_COLLECTION`, `MONGODB_CATALOGO_COLLECTION`, `MONGODB_PEDIDOS_COLLECTION`, `MONGODB_CATALOGO_FOTOS_COLLECTION`, `VECTOR_INDEX_NAME`, `TEXT_INDEX_NAME`, `CATALOGO_FOTOS_VECTOR_INDEX_NAME`, `ANTHROPIC_MODEL`, `ANTHROPIC_MAX_TOKENS`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`. Limites e prazos opcionais lidos direto no código: `MAX_IMAGE_BYTES`, `MAX_IMAGE_PIXELS`, `MAX_EXTRA_IMAGES`, `MAX_DESCRIPTION_CHARS`, `MEDIA_ROOT` (`config.py`), `LLM_DEADLINE_SECONDS` (`llm.py`), `EMBED_DEADLINE_SECONDS` e `IDEMPOTENCY_WAIT_SECONDS` (`main.py`), `VOYAGE_TIMEOUT_SECONDS` e `VOYAGE_MAX_RETRIES` (`voyage.py`), `ALLOW_DEMO_DB_WRITE` e `VALIDATION_ACTION` (scripts de escrita). Langfuse: `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` (`langfuse_tracing.py`).
-- A porta 8100 está fixa em `run.sh`, `main.py` (CORS) e `frontend/vite.config.js`; a 5190 em `vite.config.js` e `run.sh`.
+- Locais desta PoV: `MONGODB_DB` (padrão `analise_garantia`), `MONGODB_COLLECTION`, `MONGODB_CATALOGO_COLLECTION`, `MONGODB_PEDIDOS_COLLECTION`, `MONGODB_CATALOGO_FOTOS_COLLECTION`, `VECTOR_INDEX_NAME`, `TEXT_INDEX_NAME`, `CATALOGO_FOTOS_VECTOR_INDEX_NAME`, `ANTHROPIC_MODEL`, `ANTHROPIC_MAX_TOKENS`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`. Limites e prazos opcionais lidos direto no código: `MAX_IMAGE_BYTES`, `MAX_IMAGE_PIXELS`, `MAX_EXTRA_IMAGES`, `MAX_DESCRIPTION_CHARS`, `MEDIA_ROOT` (`config.py`), `LLM_DEADLINE_SECONDS` (`llm.py`), `EMBED_DEADLINE_SECONDS` e `IDEMPOTENCY_WAIT_SECONDS` (`backend/main/nucleo.py`), `VOYAGE_TIMEOUT_SECONDS` e `VOYAGE_MAX_RETRIES` (`voyage.py`), `ALLOW_DEMO_DB_WRITE` e `VALIDATION_ACTION` (scripts de escrita). Langfuse: `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` (`langfuse_tracing.py`).
+- A porta 8100 está fixa em `run.sh`, `backend/main/nucleo.py` (CORS) e `frontend/vite.config.js`; a 5190 em `vite.config.js` e `run.sh`.
 
 **Coleções e banco**: o banco (`analise_garantia`) pode ser compartilhado com outras PoVs, mas as cinco coleções acima são exclusivas desta PoV (o `reset_demo.py` só toca nelas). Não encontrei no código coleção usada por outra PoV.
 
 **Chamadas externas**:
 - Claude via Grove: `backend/llm.py::analisar_veredito` (`_get_client().messages.create`, linha 246).
-- Voyage (embedding multimodal): `backend/voyage.py::embed_multimodal`, chamado em `main.py::_embed` (runtime) e nos seeds (`input_type="document"`).
-- Langfuse: `backend/langfuse_tracing.py`, usado em `main.py::_processar_analise` (`start_trace`, `log_span`, `log_generation`, `finish_trace`); fail-open.
+- Voyage (embedding multimodal): `backend/voyage.py::embed_multimodal`, chamado em `backend/main/entrada.py::_embed` (runtime) e nos seeds (`input_type="document"`).
+- Langfuse: `backend/langfuse_tracing.py`, usado em `backend/main/analise.py::_processar_analise` (`start_trace`, `log_span`, `log_generation`, `finish_trace`); fail-open.
 
 ## 5. "Quero mexer em..." (atalhos)
 
@@ -146,7 +152,7 @@ Nome dos índices (padrões em `config.py`): `defeitos_vector_index` (vetorial d
 - Textos das 7 etapas animadas -> `frontend/src/tabs/Portal.jsx` (`STEPS` linha 14, `STEP_DETAILS` linha 19).
 - Cenários prontos da demo (pedido, foto, descrição) -> `frontend/src/tabs/Portal.jsx` (`CENARIOS`, linha 32) e as fotos em `seed_images/`.
 - Sugestão de resolução por classificação na Revisão -> `frontend/src/tabs/Revisao.jsx` (`SUGESTAO`, linha 11).
-- Adicionar uma rota -> `backend/main.py` (decorator `@app.get/post`; erro de negócio via `SafeQueryError`, o status por tipo está em `_STATUS_POR_KIND`) e um método novo em `frontend/src/api.js`.
+- Adicionar uma rota -> submódulo da área em `backend/main/` (decorator `@app.get/post`; erro de negócio via `SafeQueryError`, o status por tipo está em `_STATUS_POR_KIND`) e um método novo em `frontend/src/api.js`.
 - Trocar modo da busca (híbrida x vetorial) -> `Portal.jsx:137` (constante `modo`); a lógica está em `backend/rag.py`.
 - Mudar a query de precedentes (pesos, `numCandidates`, filtro) -> `backend/rag.py::hybrid_search` / `vector_search` (`NUM_CANDIDATES`, `LIMIT` no topo do arquivo).
 - Regra de "foto do produto errado" -> `backend/rag.py` (`IDENTIDADE_THRESHOLD`, `IDENTIDADE_MARGEM`, função pura `decidir_identidade`, consulta `verificar_identidade`); vetor só da imagem em `backend/voyage.py::embed_imagem`; testes em `backend/tests/test_identidade.py`; medição em `eval/run_quality.py`.
@@ -155,7 +161,7 @@ Nome dos índices (padrões em `config.py`): `defeitos_vector_index` (vetorial d
 - Pedidos e produtos de exemplo -> `backend/pedidos_data.py` e `backend/catalogo_produtos_data.py`.
 - Os 15 precedentes do seed -> `backend/seed_data.py`.
 - Definição dos índices -> `backend/setup_indexes.py` (`VECTOR_DEF`, `TEXT_DEF`, `CATALOGO_FOTOS_VECTOR_DEF`, `CHAMADOS_SCHEMA`).
-- Mudar porta -> `frontend/vite.config.js`, `run.sh`, o CORS em `backend/main.py` e `PORTS.md` na raiz do workspace.
+- Mudar porta -> `frontend/vite.config.js`, `run.sh`, o CORS em `backend/main/nucleo.py` e `PORTS.md` na raiz do workspace.
 - Limites de upload, modelo, nomes de índice -> `backend/config.py` ou o `.env`.
 
 ## 6. Testes

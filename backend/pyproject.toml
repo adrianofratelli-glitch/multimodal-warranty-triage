@@ -9,7 +9,7 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 # FastAPI's Form(...)/Depends(...) as an argument default is the framework's
 # documented pattern, not the mutable-default-argument bug B008 is designed to catch.
-"main.py" = ["B008"]
+"main/*.py" = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,7 +1,7 @@
 """Popula a collection `chamados` com os 15 chamados resolvidos (precedentes).
 
 Para cada item de CHAMADOS_SEED:
-  1. compor_frase()  (IDÊNTICA à do runtime em main.py — contrato de consistência)
+  1. compor_frase()  (IDÊNTICA à do runtime em backend/main/ — contrato de consistência)
   2. grava a imagem em storage local -> imagem_cliente_uri (file://)
   3. embed_multimodal(imagem, frase, input_type="document") -> embedding
   4. insere com tipo_defeito derivado, status="resolvido", created_at
@@ -50,7 +50,7 @@ def montar_documento(item: dict) -> dict:
 
     with Image.open(caminho) as img:
         imagem = img.convert("RGB")
-        # Normaliza para JPEG (mesmo contrato do runtime em main.py): os bytes
+        # Normaliza para JPEG (mesmo contrato do runtime em backend/main/): os bytes
         # gravados no storage devem ser exatamente os bytes usados no embedding,
         # não os bytes originais do arquivo (que podem ser PNG/WebP/etc).
         _buf = io.BytesIO()

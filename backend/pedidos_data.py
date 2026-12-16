@@ -1,6 +1,6 @@
-"""Pedidos (FONTE DE SEED) — antes era um dict hardcoded em main.py.
+"""Pedidos (FONTE DE SEED) — antes era um dict hardcoded no backend (antigo main.py).
 
-seed_pedidos.py grava isto na collection `pedidos`; o runtime (main.py) passa a
+seed_pedidos.py grava isto na collection `pedidos`; o runtime (backend/main/) passa a
 LER do MongoDB via /api/lookup. Cobre todos os SKUs presentes no seed de chamados.
 """
 

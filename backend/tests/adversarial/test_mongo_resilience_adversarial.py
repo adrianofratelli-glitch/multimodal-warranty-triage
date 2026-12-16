@@ -40,7 +40,7 @@ def test_cluster_down_mid_request_returns_503_with_message(monkeypatch):
     async def caiu(*_a, **_kw):
         raise SafeQueryError("conexao", "Conexão com o cluster perdida. Tente novamente em alguns segundos.")
 
-    monkeypatch.setattr(main, "_resolver_produto", caiu)
+    monkeypatch.setattr(main.consultas, "_resolver_produto", caiu)
     with TestClient(main.app) as client:
         r = client.post("/api/analisar", data={"numero_pedido": "PED-1", "sku": "X"},
                         files={"imagem": ("f.jpg", b"\xff\xd8", "image/jpeg")})

@@ -7,7 +7,7 @@ Padrão correto de blob storage: os BYTES da imagem NUNCA vão para o MongoDB
 No PoV o blob fica em disco local (MEDIA_ROOT) e é servido pelo FastAPI em
 MEDIA_URL_PREFIX. Em produção, basta reimplementar upload_imagem/url_for com
 boto3 (S3) — a interface (uri, url) é idêntica à do antigo s3.py, então
-seed.py e main.py não mudam.
+seed.py e backend/main/ não mudam.
 """
 
 from pathlib import Path

@@ -89,11 +89,11 @@ def fake_pipeline(monkeypatch):
         store["chamados"].append(doc)
         return {**main._resposta_de_chamado_existente(doc), "idempotent_replay": False}
 
-    monkeypatch.setattr(main, "_resolver_produto", resolver)
-    monkeypatch.setattr(main, "_tabela_catalogo", tabela)
-    monkeypatch.setattr(main, "_buscar_chamado_idempotente", buscar)
-    monkeypatch.setattr(main, "_processar_analise", processar)
-    monkeypatch.setattr(main, "_idempotencia", lambda: idem)
+    monkeypatch.setattr(main.consultas, "_resolver_produto", resolver)
+    monkeypatch.setattr(main.consultas, "_tabela_catalogo", tabela)
+    monkeypatch.setattr(main.entrada, "_buscar_chamado_idempotente", buscar)
+    monkeypatch.setattr(main.analise, "_processar_analise", processar)
+    monkeypatch.setattr(main.entrada, "_idempotencia", lambda: idem)
     return store, idem
 
 
@@ -133,12 +133,12 @@ def test_failed_processing_releases_lock_for_retry(fake_pipeline, monkeypatch):
     async def falha(**kw):
         raise main.SafeQueryError("embedding", "Voyage fora")
 
-    monkeypatch.setattr(main, "_processar_analise", falha)
+    monkeypatch.setattr(main.analise, "_processar_analise", falha)
     with TestClient(app) as client:
         r1 = client.post("/api/analisar", data=_form(), files={"imagem": ("f.jpg", _jpeg(), "image/jpeg")})
         assert r1.status_code == 503
         assert idem.docs == {}
-        monkeypatch.setattr(main, "_processar_analise", original)
+        monkeypatch.setattr(main.analise, "_processar_analise", original)
         r2 = client.post("/api/analisar", data=_form(), files={"imagem": ("f.jpg", _jpeg(), "image/jpeg")})
     assert r2.status_code == 200
     assert store["processados"] == 1

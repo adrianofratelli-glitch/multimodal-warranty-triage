@@ -1,7 +1,7 @@
 # 0001 — Um documento por chamado
 
 - **Status:** aceita (registrada em 2026-11-12; a decisão vem da 1.1.0)
-- **Onde:** `backend/main.py` (`_processar_analise`, `_inserir_chamado_com_retry`), validador em `backend/setup_indexes.py` (`CHAMADOS_SCHEMA`), medição em `scripts/bench_documento_unico.py`
+- **Onde:** `backend/main/analise.py` (`_processar_analise`) e `backend/main/entrada.py` (`_inserir_chamado_com_retry`), validador em `backend/setup_indexes.py` (`CHAMADOS_SCHEMA`), medição em `scripts/bench_documento_unico.py`
 
 ## Contexto
 
