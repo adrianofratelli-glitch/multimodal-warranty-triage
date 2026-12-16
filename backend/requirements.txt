@@ -1,5 +1,5 @@
 fastapi>=0.120,<0.140
-uvicorn[standard]==0.34.*
+uvicorn[standard]==0.56.*
 motor==3.7.1
 pymongo==4.20.2
 anthropic>=0.116,<1
