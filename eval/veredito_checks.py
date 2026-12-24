@@ -87,10 +87,6 @@ def _texto(veredito: dict) -> str:
     return _norm(" \n ".join(partes))
 
 
-def _frases(texto: str) -> list[str]:
-    return [f for f in re.split(r"(?<=[.;!?])\s+|\n", texto) if f.strip()]
-
-
 def checar_lastro(veredito: dict, precedentes: list[dict], categoria: str) -> list[dict]:
     """Afirmações sem lastro no contexto que o modelo recebeu. Cada item: {tipo, trecho}."""
     texto = _texto(veredito)

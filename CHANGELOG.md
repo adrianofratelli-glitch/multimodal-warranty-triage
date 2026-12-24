@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove código sem uso: `_frases` do eval. Sem mudança de comportamento.
 - Fix (UI): a double click on "Analisar defeito" or "Confirmar resolucao" sent the request twice (the button only disables on the next render); a ref now blocks the second call. Analysis was already protected by the backend idempotency; review showed a 409 banner right after the success message.
 - Fix (UI): FastAPI `detail` errors (404/409 text, 422 list) reached the Banner as "Erro HTTP 409"; `api.js` now shows the backend text (`detailText`, covered by `frontend/tests/api-errors.test.mjs`). CI runs the frontend tests after the build.
 - Refactor: `backend/main.py` (894 lines) is now the package `backend/main/` with five submodules (`nucleo`, `consultas`, `entrada`, `analise`, `revisao`), the largest at 304 lines. `uvicorn main:app` and `main.X` reads work as before; the OpenAPI document is byte-identical. Assigning on the package raises and names the owner, so the adversarial tests patch the owner. The ruff B008 exception moved from `main.py` to `main/*.py`.
